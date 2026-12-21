@@ -295,6 +295,9 @@ class ApiSimulation:
             t = variable.split("/")
             if len(t) == 2:
                 name = t[0]
+                # a solution always has a name
+                if not name:
+                    continue
                 id_var_addr = mf6.get_var_address("ID", name)
                 if name.lower() in models or name == "TDIS":
                     continue

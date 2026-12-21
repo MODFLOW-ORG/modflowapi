@@ -320,6 +320,28 @@ def test_two_models(function_tmpdir):
         raise Exception(e)
 
 
+def test_unnamed_component_is_not_a_solution(function_tmpdir, monkeypatch):
+    """An ID variable with no component name is not loaded as a solution."""
+    get_input_var_names = ModflowApi.get_input_var_names
+    get_value = ModflowApi.get_value
+
+    # MODFLOW 6.8.0 to 6.8.2 store SPC package variables without a component name
+    monkeypatch.setattr(ModflowApi, "get_input_var_names", lambda self: (*get_input_var_names(self), "/ID"))
+    monkeypatch.setattr(
+        ModflowApi,
+        "get_value",
+        lambda self, name, *args: np.array([3]) if name == "/ID" else get_value(self, name, *args),
+    )
+
+    def callback(sim, step):
+        if step == Callbacks.initialize:
+            assert [sln.pkg_name for sln in sim.solutions.values()] == ["SLN_1"]
+
+    test_pth = function_tmpdir / "two_models"
+    shutil.copytree(data_pth / "two_models", test_pth)
+    run_simulation(so, test_pth, callback)
+
+
 def test_ats_model(function_tmpdir):
     def callback(sim, step):
         if step == Callbacks.stress_period_start:
